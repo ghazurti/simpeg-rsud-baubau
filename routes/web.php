@@ -19,3 +19,53 @@ Route::get('/login', fn () => redirect('/admin/login'))->name('login');
 Route::get('/export-excel/{jenis?}', [SimpegController::class, 'exportExcel'])
     ->middleware('auth')
     ->name('simpeg.export.excel');
+
+// Endpoint Read-Only ber-token untuk sinkronisasi master pegawai ke SI-DIKLAT RSUD
+Route::get('/api/diklat-sync/pegawais', function (\Illuminate\Http\Request $request) {
+    $expected = (string) env('DIKLAT_SYNC_TOKEN', '');
+    if (strlen($expected) < 16) {
+        return response()->json(['error' => 'DIKLAT_SYNC_TOKEN belum dikonfigurasi di .env SIMPEG'], 503);
+    }
+    $provided = (string) ($request->bearerToken() ?: $request->header('X-Sync-Token', ''));
+    if ($provided === '' || ! hash_equals($expected, $provided)) {
+        return response()->json(['error' => 'Token sinkronisasi tidak valid'], 401);
+    }
+
+    $rows = \Illuminate\Support\Facades\DB::table('pegawais')
+        ->select(['id', 'nip_baru', 'nip_lama', 'nama', 'penempatan', 'jabatan_nama', 'jabatan_jenis', 'status_aktif'])
+        ->orderBy('nama')
+        ->get()
+        ->map(function ($p) {
+            $nip = trim((string) ($p->nip_baru ?: $p->nip_lama ?: ('SIMPEG-' . $p->id)));
+            $jab = trim((string) ($p->jabatan_nama ?? ''));
+            $jabLower = strtolower($jab);
+            $isKlinis = str_contains($jabLower, 'dokter')
+                || str_contains($jabLower, 'perawat')
+                || str_contains($jabLower, 'bidan')
+                || str_contains($jabLower, 'apoteker')
+                || str_contains($jabLower, 'farmasi')
+                || str_contains($jabLower, 'gizi')
+                || str_contains($jabLower, 'analis')
+                || str_contains($jabLower, 'radiograf')
+                || str_contains($jabLower, 'fisioter')
+                || str_contains($jabLower, 'sanitarian')
+                || str_contains($jabLower, 'rekam medis')
+                || str_contains($jabLower, 'elektromed');
+
+            return [
+                'nip_nrp' => $nip,
+                'nama' => trim((string) $p->nama),
+                'unit' => trim((string) ($p->penempatan ?: 'Umum')),
+                'profesi' => $isKlinis ? 'Klinis' : 'Non-Klinis',
+                'jabatan' => $jab,
+                'aktif' => strtolower(trim((string) ($p->status_aktif ?? 'Aktif'))) === 'aktif',
+            ];
+        })
+        ->values();
+
+    return response()->json([
+        'source' => 'simpeg-rsud-baubau',
+        'count' => $rows->count(),
+        'employees' => $rows,
+    ]);
+});
