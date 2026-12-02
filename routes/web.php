@@ -32,12 +32,24 @@ Route::get('/api/diklat-sync/pegawais', function (\Illuminate\Http\Request $requ
     }
 
     $rows = \Illuminate\Support\Facades\DB::table('pegawais')
-        ->select(['id', 'nip_baru', 'nip_lama', 'nama', 'penempatan', 'jabatan_nama', 'jabatan_jenis', 'status_aktif'])
+        ->select(['id', 'nip_baru', 'nip_lama', 'nama', 'penempatan', 'jabatan_nama', 'jabatan_jenis', 'status_kepegawaian', 'status_aktif'])
+        ->where(function ($q) {
+            $q->whereIn('status_kepegawaian', [
+                'PNS',
+                'CPNS',
+                'PPPK',
+                'PPPK Penuh Waktu',
+                'PPPK Full Waktu',
+                'PPPK Paruh Waktu',
+            ])->orWhere('status_kepegawaian', 'like', 'PPPK%');
+        })
         ->orderBy('nama')
         ->get()
         ->map(function ($p) {
             $nip = trim((string) ($p->nip_baru ?: $p->nip_lama ?: ('SIMPEG-' . $p->id)));
             $jab = trim((string) ($p->jabatan_nama ?? ''));
+            $stPeg = trim((string) ($p->status_kepegawaian ?? 'PNS'));
+            $jabDisplay = $jab !== '' ? ($jab . ' · ' . $stPeg) : $stPeg;
             $jabLower = strtolower($jab);
             $isKlinis = str_contains($jabLower, 'dokter')
                 || str_contains($jabLower, 'perawat')
@@ -57,7 +69,8 @@ Route::get('/api/diklat-sync/pegawais', function (\Illuminate\Http\Request $requ
                 'nama' => trim((string) $p->nama),
                 'unit' => trim((string) ($p->penempatan ?: 'Umum')),
                 'profesi' => $isKlinis ? 'Klinis' : 'Non-Klinis',
-                'jabatan' => $jab,
+                'jabatan' => $jabDisplay,
+                'status_kepegawaian' => $stPeg,
                 'aktif' => strtolower(trim((string) ($p->status_aktif ?? 'Aktif'))) === 'aktif',
             ];
         })
