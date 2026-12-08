@@ -25,25 +25,29 @@ class SipPegawaiResource extends Resource
     protected static ?string $navigationGroup = 'Data Kepegawaian';
     protected static ?int $navigationSort = 3;
 
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->with('pegawai:id,nama,penempatan');
+    }
+
     public static function getNavigationBadge(): ?string
     {
-        $perlu = SipPegawai::perluPerhatian()->count();
+        $perlu = SipPegawai::summaryCounts()['perlu_perhatian'];
 
         return $perlu > 0 ? (string) $perlu : null;
     }
 
     public static function getNavigationBadgeColor(): ?string
     {
-        return SipPegawai::kedaluwarsa()->exists() ? 'danger' : 'warning';
+        return SipPegawai::summaryCounts()['kedaluwarsa'] > 0 ? 'danger' : 'warning';
     }
 
     public static function getNavigationBadgeTooltip(): ?string
     {
-        $expired = SipPegawai::kedaluwarsa()->count();
-        $warn = SipPegawai::peringatan()->count();
+        $counts = SipPegawai::summaryCounts();
         $months = SipPegawai::WARNING_MONTHS;
 
-        return "Kedaluwarsa: {$expired} | Peringatan <= {$months} bulan: {$warn}";
+        return "Kedaluwarsa: {$counts['kedaluwarsa']} | Peringatan <= {$months} bulan: {$counts['peringatan']}";
     }
 
     public static function form(Form $form): Form
@@ -55,8 +59,19 @@ class SipPegawaiResource extends Resource
                     ->schema([
                         Forms\Components\Select::make('pegawai_id')
                             ->label('Tautkan ke Master Pegawai (Opsional)')
-                            ->options(fn () => Pegawai::orderBy('nama')->get()->mapWithKeys(fn ($p) => [$p->id => "{$p->nama}" . ($p->penempatan ? " ({$p->penempatan})" : '')])->toArray())
                             ->searchable()
+                            ->getSearchResultsUsing(fn (string $search): array => Pegawai::query()
+                                ->where('nama', 'like', "%{$search}%")
+                                ->orderBy('nama')
+                                ->limit(30)
+                                ->get(['id', 'nama', 'penempatan'])
+                                ->mapWithKeys(fn ($p) => [$p->id => "{$p->nama}" . ($p->penempatan ? " ({$p->penempatan})" : '')])
+                                ->toArray())
+                            ->getOptionLabelUsing(function ($value): ?string {
+                                $p = Pegawai::find($value, ['id', 'nama', 'penempatan']);
+
+                                return $p ? "{$p->nama}" . ($p->penempatan ? " ({$p->penempatan})" : '') : null;
+                            })
                             ->live()
                             ->afterStateUpdated(function ($state, Forms\Set $set) {
                                 $p = Pegawai::find($state);

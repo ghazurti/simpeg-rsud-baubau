@@ -61,24 +61,25 @@ class ListSipPegawais extends ListRecords
     public function getTabs(): array
     {
         $months = SipPegawai::WARNING_MONTHS;
+        $counts = SipPegawai::summaryCounts();
 
         return [
             'semua' => Tab::make('Semua SIP')
-                ->badge(SipPegawai::count()),
+                ->badge($counts['total']),
             'peringatan' => Tab::make("Peringatan <= {$months} Bln")
-                ->badge(SipPegawai::peringatan()->count())
+                ->badge($counts['peringatan'])
                 ->badgeColor('warning')
                 ->modifyQueryUsing(fn (Builder $query) => $query->peringatan()),
             'kedaluwarsa' => Tab::make('Kedaluwarsa')
-                ->badge(SipPegawai::kedaluwarsa()->count())
+                ->badge($counts['kedaluwarsa'])
                 ->badgeColor('danger')
                 ->modifyQueryUsing(fn (Builder $query) => $query->kedaluwarsa()),
             'aktif' => Tab::make("Aktif (> {$months} Bln)")
-                ->badge(SipPegawai::aktifAman()->count())
+                ->badge($counts['aktif'])
                 ->badgeColor('success')
                 ->modifyQueryUsing(fn (Builder $query) => $query->aktifAman()),
             'tanpa_tanggal' => Tab::make('Tanpa Tanggal')
-                ->badge(SipPegawai::tanpaTanggal()->count())
+                ->badge($counts['tanpa_tanggal'])
                 ->badgeColor('gray')
                 ->modifyQueryUsing(fn (Builder $query) => $query->tanpaTanggal()),
         ];

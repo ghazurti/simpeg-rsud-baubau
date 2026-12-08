@@ -21,9 +21,10 @@ class SimpegStatsOverview extends BaseWidget
         $kontrak = Pegawai::where('status_kepegawaian', 'Kontrak')->count();
         $total = $pns + $pppkPw + $kontrak;
         $mutasi = MutasiPegawai::count();
-        $sipWarn = SipPegawai::peringatan()->count();
-        $sipExpired = SipPegawai::kedaluwarsa()->count();
-        $sipPerlu = $sipWarn + $sipExpired;
+        $sipCounts = SipPegawai::summaryCounts();
+        $sipWarn = $sipCounts['peringatan'];
+        $sipExpired = $sipCounts['kedaluwarsa'];
+        $sipPerlu = $sipCounts['perlu_perhatian'];
         $sipMonths = SipPegawai::WARNING_MONTHS;
 
         return [

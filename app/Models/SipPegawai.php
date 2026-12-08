@@ -11,6 +11,43 @@ class SipPegawai extends Model
 {
     public const WARNING_MONTHS = 30;
 
+    protected static ?array $summaryCache = null;
+
+    public static function clearSummaryCache(): void
+    {
+        self::$summaryCache = null;
+    }
+
+    public static function summaryCounts(): array
+    {
+        if (self::$summaryCache !== null) {
+            return self::$summaryCache;
+        }
+
+        $today = Carbon::today()->toDateString();
+        $batas = Carbon::today()->addMonths(self::WARNING_MONTHS)->toDateString();
+
+        $row = self::query()
+            ->selectRaw('COUNT(*) as total')
+            ->selectRaw('SUM(CASE WHEN tanggal_berakhir IS NOT NULL AND tanggal_berakhir < ? THEN 1 ELSE 0 END) as kedaluwarsa', [$today])
+            ->selectRaw('SUM(CASE WHEN tanggal_berakhir IS NOT NULL AND tanggal_berakhir >= ? AND tanggal_berakhir <= ? THEN 1 ELSE 0 END) as peringatan', [$today, $batas])
+            ->selectRaw('SUM(CASE WHEN tanggal_berakhir IS NOT NULL AND tanggal_berakhir > ? THEN 1 ELSE 0 END) as aktif', [$batas])
+            ->selectRaw('SUM(CASE WHEN tanggal_berakhir IS NULL THEN 1 ELSE 0 END) as tanpa_tanggal')
+            ->first();
+
+        $kedaluwarsa = (int) ($row->kedaluwarsa ?? 0);
+        $peringatan = (int) ($row->peringatan ?? 0);
+
+        return self::$summaryCache = [
+            'total' => (int) ($row->total ?? 0),
+            'kedaluwarsa' => $kedaluwarsa,
+            'peringatan' => $peringatan,
+            'aktif' => (int) ($row->aktif ?? 0),
+            'tanpa_tanggal' => (int) ($row->tanpa_tanggal ?? 0),
+            'perlu_perhatian' => $kedaluwarsa + $peringatan,
+        ];
+    }
+
     public static function warningStatusLabel(): string
     {
         return 'Peringatan <= ' . self::WARNING_MONTHS . ' Bln';
