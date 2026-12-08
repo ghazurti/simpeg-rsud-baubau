@@ -4,6 +4,7 @@ namespace App\Filament\Widgets;
 
 use App\Models\MutasiPegawai;
 use App\Models\Pegawai;
+use App\Models\SipPegawai;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
@@ -20,6 +21,10 @@ class SimpegStatsOverview extends BaseWidget
         $kontrak = Pegawai::where('status_kepegawaian', 'Kontrak')->count();
         $total = $pns + $pppkPw + $kontrak;
         $mutasi = MutasiPegawai::count();
+        $sipWarn = SipPegawai::peringatan()->count();
+        $sipExpired = SipPegawai::kedaluwarsa()->count();
+        $sipPerlu = $sipWarn + $sipExpired;
+        $sipMonths = SipPegawai::WARNING_MONTHS;
 
         return [
             Stat::make('Pegawai PNS (DBASE)', $pns . ' Pegawai')
@@ -34,6 +39,11 @@ class SimpegStatsOverview extends BaseWidget
                 ->description('SK Direktur (Nakes & Non-Nakes)')
                 ->descriptionIcon('heroicon-m-document-text')
                 ->color('warning'),
+            Stat::make("Peringatan SIP (<= {$sipMonths} Bln)", $sipPerlu . ' SIP')
+                ->description("Segera habis: {$sipWarn} • Kedaluwarsa: {$sipExpired}")
+                ->descriptionIcon('heroicon-m-exclamation-triangle')
+                ->color($sipExpired > 0 ? 'danger' : ($sipWarn > 0 ? 'warning' : 'success'))
+                ->url('/admin/sip-pegawais?activeTab=peringatan'),
             Stat::make('Total SDM & Mutasi', $total . ' Pegawai')
                 ->description("Riwayat Mutasi Tercatat: {$mutasi}")
                 ->descriptionIcon('heroicon-m-users')
