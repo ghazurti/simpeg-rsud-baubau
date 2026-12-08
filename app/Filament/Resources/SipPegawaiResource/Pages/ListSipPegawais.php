@@ -4,6 +4,7 @@ namespace App\Filament\Resources\SipPegawaiResource\Pages;
 
 use App\Filament\Resources\SipPegawaiResource;
 use App\Models\SipPegawai;
+use App\Services\SipExcelExporter;
 use App\Services\SipExcelImporter;
 use Filament\Actions;
 use Filament\Forms;
@@ -21,6 +22,46 @@ class ListSipPegawais extends ListRecords
     {
         return [
             Actions\CreateAction::make()->label('+ Tambah SIP'),
+            Actions\Action::make('unduh_sip_excel')
+                ->label('Unduh Excel (.xlsx)')
+                ->icon('heroicon-o-arrow-down-tray')
+                ->color('info')
+                ->action(function () {
+                    $records = $this->getFilteredSortedTableQuery()
+                        ->with('pegawai:id,nama,penempatan')
+                        ->get();
+
+                    $tabLabels = [
+                        'semua' => 'Semua SIP',
+                        'peringatan' => 'Peringatan <= ' . SipPegawai::WARNING_MONTHS . ' Bln',
+                        'kedaluwarsa' => 'Kedaluwarsa',
+                        'aktif' => 'Aktif (> ' . SipPegawai::WARNING_MONTHS . ' Bln)',
+                        'tanpa_tanggal' => 'Tanpa Tanggal',
+                    ];
+                    $tabKey = $this->activeTab ?: 'semua';
+                    $parts = [$tabLabels[$tabKey] ?? $tabKey];
+
+                    $statusFilter = $this->tableFilters['status']['value'] ?? null;
+                    if ($statusFilter) {
+                        $parts[] = 'Status: ' . $statusFilter;
+                    }
+                    $pdfFilter = $this->tableFilters['file_pdf']['value'] ?? null;
+                    if ($pdfFilter !== null && $pdfFilter !== '') {
+                        $parts[] = $pdfFilter ? 'PDF: Sudah Upload' : 'PDF: Belum Upload';
+                    }
+                    if (filled($this->tableSearch)) {
+                        $parts[] = 'Cari: ' . $this->tableSearch;
+                    }
+
+                    $binary = app(SipExcelExporter::class)->buildXlsx($records, implode(' | ', $parts));
+                    $filename = 'SIP_Pegawai_' . $tabKey . '_' . now()->format('Y-m-d') . '.xlsx';
+
+                    return response()->streamDownload(function () use ($binary) {
+                        echo $binary;
+                    }, $filename, [
+                        'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    ]);
+                }),
             Actions\Action::make('impor_sip_excel')
                 ->label('Impor Excel SIP (.xlsx)')
                 ->icon('heroicon-o-arrow-up-tray')
