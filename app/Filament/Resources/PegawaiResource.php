@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\PegawaiResource\Pages;
 use App\Models\MasterGolongan;
 use App\Models\Pegawai;
+use App\Services\PnsMonthlyExcelExporter;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -197,7 +198,17 @@ class PegawaiResource extends Resource
                                 'Pensiun' => 'Pensiun',
                                 'Meninggal' => 'Meninggal Dunia',
                             ])
-                            ->default('Aktif'),
+                            ->default('Aktif')
+                            ->live(),
+                        Forms\Components\DatePicker::make('tanggal_masuk_rs')
+                            ->label('Tanggal Masuk / Efektif di RS')
+                            ->displayFormat('d/m/Y')
+                            ->default(fn (string $operation) => $operation === 'create' ? now()->toDateString() : null)
+                            ->helperText('Dipakai sebagai batas laporan bulanan: pegawai baru bulan Desember tidak ikut muncul di laporan November.'),
+                        Forms\Components\DatePicker::make('tanggal_nonaktif')
+                            ->label('Tanggal Pindah / Pensiun / Nonaktif')
+                            ->displayFormat('d/m/Y')
+                            ->helperText('Isi jika pegawai pindah/pensiun/meninggal agar bulan sebelumnya tetap mencatat pegawai ini aktif.'),
                     ]),
             ]);
     }
@@ -273,6 +284,36 @@ class PegawaiResource extends Resource
                     }),
             ])
             ->filters([
+                Tables\Filters\Filter::make('periode_bulan')
+                    ->label('Periode Laporan Bulanan')
+                    ->form([
+                        Forms\Components\Select::make('bulan')
+                            ->label('Bulan')
+                            ->options(PnsMonthlyExcelExporter::BULAN_LABELS)
+                            ->placeholder('Semua Periode'),
+                        Forms\Components\Select::make('tahun')
+                            ->label('Tahun')
+                            ->options(fn () => array_combine(
+                                $years = range((int) now()->year + 1, 2024),
+                                $years
+                            ))
+                            ->default((int) now()->year),
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        if (empty($data['bulan']) || empty($data['tahun'])) {
+                            return $query;
+                        }
+
+                        return $query->periodeBulan((int) $data['tahun'], (int) $data['bulan']);
+                    })
+                    ->indicateUsing(function (array $data): ?string {
+                        if (empty($data['bulan']) || empty($data['tahun'])) {
+                            return null;
+                        }
+                        $bulanNama = PnsMonthlyExcelExporter::BULAN_LABELS[(int) $data['bulan']] ?? $data['bulan'];
+
+                        return "Periode: {$bulanNama} {$data['tahun']}";
+                    }),
                 Tables\Filters\SelectFilter::make('gol_ruang')
                     ->label('Golongan / Ruang')
                     ->options(fn () => MasterGolongan::orderByDesc('kode')->pluck('gol_ruang', 'gol_ruang')->toArray()),
