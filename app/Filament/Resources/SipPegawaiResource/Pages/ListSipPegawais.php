@@ -68,19 +68,19 @@ class ListSipPegawais extends ListRecords
             'peringatan' => Tab::make("Peringatan <= {$months} Bln")
                 ->badge(SipPegawai::peringatan()->count())
                 ->badgeColor('warning')
-                ->modifyQueryUsing(fn (Builder $q) => $q->peringatan()),
+                ->modifyQueryUsing(fn (Builder $query) => $query->peringatan()),
             'kedaluwarsa' => Tab::make('Kedaluwarsa')
                 ->badge(SipPegawai::kedaluwarsa()->count())
                 ->badgeColor('danger')
-                ->modifyQueryUsing(fn (Builder $q) => $q->kedaluwarsa()),
+                ->modifyQueryUsing(fn (Builder $query) => $query->kedaluwarsa()),
             'aktif' => Tab::make("Aktif (> {$months} Bln)")
                 ->badge(SipPegawai::aktifAman()->count())
                 ->badgeColor('success')
-                ->modifyQueryUsing(fn (Builder $q) => $q->aktifAman()),
+                ->modifyQueryUsing(fn (Builder $query) => $query->aktifAman()),
             'tanpa_tanggal' => Tab::make('Tanpa Tanggal')
                 ->badge(SipPegawai::tanpaTanggal()->count())
                 ->badgeColor('gray')
-                ->modifyQueryUsing(fn (Builder $q) => $q->tanpaTanggal()),
+                ->modifyQueryUsing(fn (Builder $query) => $query->tanpaTanggal()),
         ];
     }
 }
