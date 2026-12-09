@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SipPegawai extends Model
 {
-    public const WARNING_MONTHS = 30;
+    public const WARNING_MONTHS = 3;
 
     protected static ?array $summaryCache = null;
 
