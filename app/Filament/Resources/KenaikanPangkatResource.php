@@ -83,7 +83,7 @@ class KenaikanPangkatResource extends Resource
                                 return $p ? "{$p->nama}" . ($p->nip_baru ? " ({$p->nip_baru})" : '') . ($p->gol_ruang ? " [{$p->gol_ruang}]" : '') : null;
                             })
                             ->live()
-                            ->afterStateUpdated(function ($state, Forms\Set $set) {
+                            ->afterStateUpdated(function ($state, Forms\Set $set, Forms\Get $get) {
                                 $p = Pegawai::find($state);
                                 if (! $p) {
                                     return;
@@ -93,7 +93,8 @@ class KenaikanPangkatResource extends Resource
                                 if ($p->tmt_golongan) {
                                     $tmt = $p->tmt_golongan instanceof Carbon ? $p->tmt_golongan->copy() : Carbon::parse($p->tmt_golongan);
                                     $set('tmt_golongan_lama', $tmt->toDateString());
-                                    $nextTmt = $tmt->copy()->addYears(4);
+                                    $years = KenaikanPangkat::yearsForJenis($get('jenis_kp'));
+                                    $nextTmt = $tmt->copy()->addYears($years);
                                     $set('tmt_kp_berikutnya', $nextTmt->toDateString());
                                     $set('periode_kp', KenaikanPangkat::formatPeriode($nextTmt));
                                 }
@@ -107,7 +108,17 @@ class KenaikanPangkatResource extends Resource
                             ->label('Jenis Kenaikan Pangkat')
                             ->options(KenaikanPangkat::JENIS_OPTIONS)
                             ->default('Reguler')
-                            ->required(),
+                            ->required()
+                            ->live()
+                            ->afterStateUpdated(function ($state, Forms\Set $set, Forms\Get $get) {
+                                $tmtLama = $get('tmt_golongan_lama');
+                                if ($tmtLama) {
+                                    $years = KenaikanPangkat::yearsForJenis($state);
+                                    $next = Carbon::parse($tmtLama)->addYears($years);
+                                    $set('tmt_kp_berikutnya', $next->toDateString());
+                                    $set('periode_kp', KenaikanPangkat::formatPeriode($next));
+                                }
+                            }),
                         Forms\Components\Select::make('gol_ruang_lama')
                             ->label('Golongan Lama')
                             ->options($golOptions)
@@ -126,9 +137,10 @@ class KenaikanPangkatResource extends Resource
                             ->label('TMT Golongan Lama')
                             ->displayFormat('d/m/Y')
                             ->live()
-                            ->afterStateUpdated(function ($state, Forms\Set $set) {
+                            ->afterStateUpdated(function ($state, Forms\Set $set, Forms\Get $get) {
                                 if ($state) {
-                                    $next = Carbon::parse($state)->addYears(4);
+                                    $years = KenaikanPangkat::yearsForJenis($get('jenis_kp'));
+                                    $next = Carbon::parse($state)->addYears($years);
                                     $set('tmt_kp_berikutnya', $next->toDateString());
                                     $set('periode_kp', KenaikanPangkat::formatPeriode($next));
                                 }
@@ -143,7 +155,7 @@ class KenaikanPangkatResource extends Resource
                                     $set('periode_kp', KenaikanPangkat::formatPeriode(Carbon::parse($state)));
                                 }
                             })
-                            ->helperText('Otomatis +4 tahun untuk Reguler; bisa diubah ke +2 tahun untuk Fungsional/Pilihan.'),
+                            ->helperText('Otomatis +4 tahun untuk Reguler, atau +3 tahun untuk Fungsional/Pilihan.'),
                         Forms\Components\Select::make('gol_ruang_baru')
                             ->label('Golongan Usulan / Baru')
                             ->options($golOptions)

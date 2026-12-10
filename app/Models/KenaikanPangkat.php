@@ -21,11 +21,19 @@ class KenaikanPangkat extends Model
 
     public const JENIS_OPTIONS = [
         'Reguler' => 'Reguler (4 Tahun)',
-        'Pilihan (Jabatan Fungsional)' => 'Pilihan (Jabatan Fungsional)',
-        'Pilihan (Jabatan Struktural)' => 'Pilihan (Jabatan Struktural)',
+        'Pilihan (Jabatan Fungsional)' => 'Pilihan (Jabatan Fungsional - 3 Tahun)',
+        'Pilihan (Jabatan Struktural)' => 'Pilihan (Jabatan Struktural - 3 Tahun)',
         'Penyesuaian Ijazah' => 'Penyesuaian Ijazah',
         'Pengabdian' => 'Pengabdian',
     ];
+
+    public static function yearsForJenis(?string $jenisKp): int
+    {
+        return in_array($jenisKp, [
+            'Pilihan (Jabatan Fungsional)',
+            'Pilihan (Jabatan Struktural)',
+        ], true) ? 3 : 4;
+    }
 
     protected $guarded = [];
 
