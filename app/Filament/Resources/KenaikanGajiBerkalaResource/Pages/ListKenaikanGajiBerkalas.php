@@ -55,19 +55,19 @@ class ListKenaikanGajiBerkalas extends ListRecords
             'segera' => Tab::make("Segera (<= {$m} Bln)")
                 ->badge($c['segera'])
                 ->badgeColor('warning')
-                ->modifyQueryUsing(fn (Builder $q) => $q->segera()),
+                ->modifyQueryUsing(fn (Builder $query) => $query->segera()),
             'lewat' => Tab::make('Lewat Jatuh Tempo')
                 ->badge($c['lewat'])
                 ->badgeColor('danger')
-                ->modifyQueryUsing(fn (Builder $q) => $q->lewatJatuhTempo()),
+                ->modifyQueryUsing(fn (Builder $query) => $query->lewatJatuhTempo()),
             'aman' => Tab::make('Terjadwal')
                 ->badge($c['aman'])
                 ->badgeColor('info')
-                ->modifyQueryUsing(fn (Builder $q) => $q->aman()),
+                ->modifyQueryUsing(fn (Builder $query) => $query->aman()),
             'selesai' => Tab::make('Diterbitkan')
                 ->badge($c['selesai'])
                 ->badgeColor('success')
-                ->modifyQueryUsing(fn (Builder $q) => $q->selesai()),
+                ->modifyQueryUsing(fn (Builder $query) => $query->selesai()),
         ];
     }
 }
