@@ -55,6 +55,16 @@ class Pegawai extends Model
         return $this->hasMany(MutasiPegawai::class);
     }
 
+    public function kenaikanPangkats(): HasMany
+    {
+        return $this->hasMany(KenaikanPangkat::class);
+    }
+
+    public function kenaikanGajiBerkalas(): HasMany
+    {
+        return $this->hasMany(KenaikanGajiBerkala::class);
+    }
+
     public function getUsiaAttribute(): ?int
     {
         if ($this->tanggal_lahir) {

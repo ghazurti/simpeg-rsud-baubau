@@ -2,6 +2,8 @@
 
 namespace App\Filament\Widgets;
 
+use App\Models\KenaikanGajiBerkala;
+use App\Models\KenaikanPangkat;
 use App\Models\MutasiPegawai;
 use App\Models\Pegawai;
 use App\Models\SipPegawai;
@@ -27,6 +29,11 @@ class SimpegStatsOverview extends BaseWidget
         $sipPerlu = $sipCounts['perlu_perhatian'];
         $sipMonths = SipPegawai::WARNING_MONTHS;
 
+        $kpCounts = KenaikanPangkat::summaryCounts();
+        $kpMonths = KenaikanPangkat::WARNING_MONTHS;
+        $kgbCounts = KenaikanGajiBerkala::summaryCounts();
+        $kgbMonths = KenaikanGajiBerkala::WARNING_MONTHS;
+
         return [
             Stat::make('Pegawai PNS (DBASE)', $pns . ' Pegawai')
                 ->description("Laki-laki: {$l} • Perempuan: {$p}")
@@ -45,6 +52,16 @@ class SimpegStatsOverview extends BaseWidget
                 ->descriptionIcon('heroicon-m-exclamation-triangle')
                 ->color($sipExpired > 0 ? 'danger' : ($sipWarn > 0 ? 'warning' : 'success'))
                 ->url('/admin/sip-pegawais?activeTab=peringatan'),
+            Stat::make("Naik Pangkat (<= {$kpMonths} Bln)", $kpCounts['perlu_perhatian'] . ' PNS')
+                ->description("Segera: {$kpCounts['segera']} • Lewat jatuh tempo: {$kpCounts['lewat']}")
+                ->descriptionIcon('heroicon-m-arrow-trending-up')
+                ->color($kpCounts['lewat'] > 0 ? 'danger' : ($kpCounts['segera'] > 0 ? 'warning' : 'success'))
+                ->url('/admin/kenaikan-pangkats?activeTab=segera'),
+            Stat::make("KGB Jatuh Tempo (<= {$kgbMonths} Bln)", $kgbCounts['perlu_perhatian'] . ' PNS')
+                ->description("Segera: {$kgbCounts['segera']} • Lewat jatuh tempo: {$kgbCounts['lewat']}")
+                ->descriptionIcon('heroicon-m-banknotes')
+                ->color($kgbCounts['lewat'] > 0 ? 'danger' : ($kgbCounts['segera'] > 0 ? 'warning' : 'success'))
+                ->url('/admin/kenaikan-gaji-berkalas?activeTab=segera'),
             Stat::make('Total SDM & Mutasi', $total . ' Pegawai')
                 ->description("Riwayat Mutasi Tercatat: {$mutasi}")
                 ->descriptionIcon('heroicon-m-users')

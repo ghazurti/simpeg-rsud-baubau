@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CetakKpKgbController;
 use App\Http\Controllers\SimpegController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,6 +20,14 @@ Route::get('/login', fn () => redirect('/admin/login'))->name('login');
 Route::get('/export-excel/{jenis?}', [SimpegController::class, 'exportExcel'])
     ->middleware('auth')
     ->name('simpeg.export.excel');
+
+// Route cetak resmi hitam putih Kenaikan Pangkat & KGB (hanya user login)
+Route::middleware('auth')->group(function () {
+    Route::get('/cetak/kp/daftar', [CetakKpKgbController::class, 'cetakKpDaftar'])->name('simpeg.cetak.kp.daftar');
+    Route::get('/cetak/kp/{kenaikanPangkat}', [CetakKpKgbController::class, 'cetakKpSingle'])->name('simpeg.cetak.kp.single');
+    Route::get('/cetak/kgb/daftar', [CetakKpKgbController::class, 'cetakKgbDaftar'])->name('simpeg.cetak.kgb.daftar');
+    Route::get('/cetak/kgb/{kenaikanGajiBerkala}', [CetakKpKgbController::class, 'cetakKgbSingle'])->name('simpeg.cetak.kgb.single');
+});
 
 // Endpoint Read-Only ber-token untuk sinkronisasi master pegawai ke SI-DIKLAT RSUD
 Route::get('/api/diklat-sync/pegawais', function (\Illuminate\Http\Request $request) {
